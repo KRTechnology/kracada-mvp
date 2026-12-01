@@ -246,7 +246,10 @@ Create a `.env.local` file in the root directory with the following variables:
 
 ```env
 # Database Configuration
-DATABASE_URL=postgresql://user:password@neon.tech/kracada_db
+# Pooled string for app traffic (Neon hostname with -pooler).
+DATABASE_URL=postgresql://user:password@hostname-pooler.neon.tech/kracada_db
+# Direct string for drizzle-kit migrations only. Optional for local Postgres.
+DATABASE_URL_UNPOOLED=postgresql://user:password@hostname.neon.tech/kracada_db
 
 # NextAuth Configuration
 AUTH_SECRET=your-secret-key-here-min-32-characters-long
@@ -274,7 +277,8 @@ PAYSTACK_SECRET_KEY=sk_test_your_secret_key
 
 **Important Notes:**
 
-- `DATABASE_URL` is your PostgreSQL connection string (Neon for production, local for development)
+- `DATABASE_URL` is the connection string the application uses. On Neon, use the **pooled** string (the hostname contains `-pooler`), which is what serverless deployments should use.
+- `DATABASE_URL_UNPOOLED` is the **direct** Neon string. Only `drizzle-kit` (migrations, `db:push`, `db:studio`) uses it; if it is unset, migrations fall back to `DATABASE_URL` (fine for local Postgres).
 - `AUTH_SECRET` should be a strong, random string (minimum 32 characters). Generate one with: `openssl rand -base64 32`
 - `RESEND_API_KEY` can be obtained from [resend.com](https://resend.com)
 - `RESEND_FROM_EMAIL` should be a verified domain email in Resend
@@ -288,8 +292,34 @@ PAYSTACK_SECRET_KEY=sk_test_your_secret_key
 
 1. Create an account at [neon.tech](https://neon.tech)
 2. Create a new project
-3. Copy the connection string and add it to your `.env.local` as `DATABASE_URL`
-4. The connection string format: `postgresql://user:password@hostname.neon.tech/dbname?sslmode=require`
+3. In the **Connect** dialog, turn on **Connection pooling** and copy that string into `DATABASE_URL` (the hostname ends in `-pooler`).
+4. Turn pooling off and copy the direct string into `DATABASE_URL_UNPOOLED`. This one is only used by migrations.
+5. The connection string format: `postgresql://user:password@hostname.neon.tech/dbname?sslmode=require`
+
+> Migrations run through `DATABASE_URL_UNPOOLED` because Neon's pooler uses PgBouncer in transaction mode, which does not preserve session state. App traffic should always use the pooled `DATABASE_URL`.
+
+#### Neon Compute Cost Settings
+
+Compute is billed in CU-hours (active time × compute size), and on the Free plan the scale-to-zero delay is fixed at 5 minutes. Two settings have the most effect:
+
+1. **Compute size.** In the Console, open **Postgres database → Computes → Edit** and set autoscaling to **0.25 CU minimum / 0.5 CU maximum** for this workload. Larger maximums only matter during traffic bursts and cost proportionally more when they kick in.
+2. **Pooled connections.** Keep `DATABASE_URL` on the `-pooler` host so connection churn does not keep opening new Postgres sessions. `lib/db/drizzle.ts` closes idle client connections after 10 seconds, which lets the compute reach idle state.
+
+Changing the compute size restarts the compute and drops in-flight connections, so apply it during a quiet window.
+
+To check or apply the size cap from the command line, add a Neon API key and project ID to `.env.local`:
+
+```env
+NEON_API_KEY=your-neon-api-key
+NEON_PROJECT_ID=your-project-id
+```
+
+```bash
+npm run db:neon:tune              # audit: current CU range, state, CU-hours used
+npm run db:neon:tune -- --apply   # cap to NEON_MIN_CU (0.25) - NEON_MAX_CU (0.5)
+```
+
+After the change, confirm on the **Branches** page that the compute reports **Idle** once traffic stops. If it never goes idle, something is still connecting; check **Monitoring → Postgres connections** and `pg_stat_activity`.
 
 #### Local PostgreSQL Setup (Development)
 

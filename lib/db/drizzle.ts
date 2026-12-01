@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/neon-serverless";
 // Next.js loads .env files itself. Only load dotenv when running standalone
 // scripts (e.g. seeds) where Next's env loader is not present.
 if (process.env.NODE_ENV !== "production") {
-  config({ path: ".env" }); // or .env.local
+  config({ path: [".env.local", ".env"] }); // match Next.js precedence
 }
 
 // Reuse the pool across hot reloads in development so we don't open a new
