@@ -1,9 +1,5 @@
-import { auth } from "@/auth";
 import { JobDetailsClient } from "@/components/specific/jobs/JobDetailsClient";
-import {
-  getJobByIdAction,
-  trackJobViewAction,
-} from "@/app/actions/home-actions";
+import { getJobByIdAction } from "@/app/actions/home-actions";
 import { notFound } from "next/navigation";
 
 interface JobDetailsPageProps {
@@ -12,12 +8,12 @@ interface JobDetailsPageProps {
   }>;
 }
 
+// Cache the job page and revalidate periodically instead of querying on every
+// view. The current user's permissions are resolved client-side.
+export const revalidate = 300;
+
 export default async function JobDetailsPage({ params }: JobDetailsPageProps) {
   const { id } = await params;
-
-  const session = await auth();
-
-  console.log("Session:", session);
 
   // Fetch job data from the database
   const jobResult = await getJobByIdAction(id);
@@ -26,22 +22,5 @@ export default async function JobDetailsPage({ params }: JobDetailsPageProps) {
     notFound();
   }
 
-  const job = jobResult.data;
-
-  // Determine whether the current user can view applications
-  const userEmail = session?.user?.email?.toLowerCase();
-
-  const canViewApplications =
-    session?.user?.isAdmin === true ||
-    session?.user?.id === job.employerId ||
-    userEmail?.endsWith("@kimberly-ryan.net") === true;
-
-  // Track job view
-  trackJobViewAction(id).catch((error) => {
-    console.error("Failed to track job view:", error);
-  });
-
-  return (
-    <JobDetailsClient job={job} canViewApplications={canViewApplications} />
-  );
+  return <JobDetailsClient job={jobResult.data} />;
 }

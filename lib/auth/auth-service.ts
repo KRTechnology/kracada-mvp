@@ -1,5 +1,5 @@
 import { db } from "@/lib/db/drizzle";
-import { ilike } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 import {
   users,
@@ -60,10 +60,12 @@ export const authService = {
   async getUserByEmail(email: string) {
     const normalizedEmail = email.toLowerCase();
 
+    // Use lower(email) = ... so Postgres can use the functional index
+    // (users_email_lower_idx) instead of a sequential scan.
     const [user] = await db
       .select()
       .from(users)
-      .where(ilike(users.email, normalizedEmail))
+      .where(sql`lower(${users.email}) = ${normalizedEmail}`)
       .limit(1);
 
     return user || null;

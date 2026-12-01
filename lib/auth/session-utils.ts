@@ -136,7 +136,7 @@ export async function cleanupExpiredSessions() {
       .where(
         and(
           eq(userSessions.isActive, true),
-          gt(userSessions.expiresAt, new Date())
+          lt(userSessions.expiresAt, new Date())
         )
       );
   } catch (error) {

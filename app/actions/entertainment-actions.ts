@@ -517,7 +517,6 @@ export async function getEntertainmentPostsAction(params?: {
         title: entertainmentPosts.title,
         slug: entertainmentPosts.slug,
         description: entertainmentPosts.description,
-        content: entertainmentPosts.content,
         featuredImage: entertainmentPosts.featuredImage,
         featuredImageKey: entertainmentPosts.featuredImageKey,
         categories: entertainmentPosts.categories,
@@ -630,12 +629,6 @@ export async function getEntertainmentPostAction(identifier: string) {
       };
     }
 
-    // Increment view count
-    await db
-      .update(entertainmentPosts)
-      .set({ viewCount: sql`${entertainmentPosts.viewCount} + 1` })
-      .where(eq(entertainmentPosts.id, post.id));
-
     return {
       success: true,
       data: {
@@ -649,6 +642,21 @@ export async function getEntertainmentPostAction(identifier: string) {
       success: false,
       message: "Failed to fetch post",
     };
+  }
+}
+
+/**
+ * Increment an entertainment post's view count. Kept out of the read path so
+ * the page can be cached and the write can run in the background.
+ */
+export async function incrementEntertainmentPostViewAction(postId: string) {
+  try {
+    await db
+      .update(entertainmentPosts)
+      .set({ viewCount: sql`${entertainmentPosts.viewCount} + 1` })
+      .where(eq(entertainmentPosts.id, postId));
+  } catch (error) {
+    console.error("Error incrementing entertainment post view count:", error);
   }
 }
 

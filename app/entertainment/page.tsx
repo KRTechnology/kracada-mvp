@@ -17,8 +17,9 @@ import {
   getNewsApi,
 } from "../(dashboard)/actions/news-actions";
 
+export const revalidate = 300;
+
 export default async function EntertainmentPage() {
-  // Fetch trending articles and news
   const youtubeVideos = await getChannelVideos();
   const newNews = await getNewsApi();
 

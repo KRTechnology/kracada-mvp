@@ -6,7 +6,9 @@ import {
 } from "@/app/(dashboard)/actions/quiz-actions";
 import { format } from "date-fns";
 
-// Force dynamic rendering
+// This page reads `searchParams` for filters/pagination, so it stays dynamic.
+// The client no longer re-fetches the same data on mount (see
+// QuizListingSection), which halves the database work per page view.
 export const dynamic = "force-dynamic";
 
 export default async function QuizPage({

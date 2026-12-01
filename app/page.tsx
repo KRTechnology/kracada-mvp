@@ -14,7 +14,8 @@ import {
   getNewsApi,
 } from "./(dashboard)/actions/news-actions";
 
-export const dynamic = "force-dynamic";
+// Revalidate the landing page periodically instead of querying on every hit.
+export const revalidate = 300;
 
 export default async function Home() {
   const jobsResult = await getLatestJobsAction();

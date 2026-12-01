@@ -7,6 +7,7 @@ import {
   integer,
   timestamp,
   unique,
+  index,
 } from "drizzle-orm/pg-core";
 import { users } from "./index";
 
@@ -41,7 +42,13 @@ export const reviews = pgTable("reviews", {
   // Timestamps
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  contentIdx: index("reviews_content_idx").on(
+    table.contentType,
+    table.contentId,
+  ),
+  userIdx: index("reviews_user_idx").on(table.userId),
+}));
 
 // Review likes table (many-to-many: users like reviews)
 export const reviewLikes = pgTable(
@@ -67,6 +74,7 @@ export const reviewLikes = pgTable(
   (table) => ({
     // Ensure unique like per user per review
     userReviewUnique: unique().on(table.userId, table.reviewId),
+    reviewIdx: index("review_likes_review_idx").on(table.reviewId),
   })
 );
 

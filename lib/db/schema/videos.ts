@@ -7,6 +7,7 @@ import {
   timestamp,
   integer,
   boolean,
+  index,
 } from "drizzle-orm/pg-core";
 import { admins } from "./admins";
 
@@ -54,7 +55,14 @@ export const videos = pgTable("videos", {
   publishedAt: timestamp("published_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  statusTypePublishedIdx: index("videos_status_type_published_idx").on(
+    table.status,
+    table.type,
+    table.publishedAt,
+  ),
+  typeIdx: index("videos_type_idx").on(table.type),
+}));
 
 // Types
 export type Video = typeof videos.$inferSelect;

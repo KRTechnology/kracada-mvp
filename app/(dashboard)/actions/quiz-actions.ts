@@ -12,7 +12,7 @@ import {
   QuizQuestion,
   QuizQuestionOption,
 } from "@/lib/db/schema";
-import { eq, desc, and, like, or, sql, count } from "drizzle-orm";
+import { eq, desc, and, like, or, sql, count, inArray } from "drizzle-orm";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db/drizzle";
@@ -381,21 +381,33 @@ export async function getQuizForEditAction(quizId: string) {
       .where(eq(quizQuestions.quizId, quizId))
       .orderBy(quizQuestions.questionOrder);
 
-    // Get options for each question
-    const questionsWithOptions = await Promise.all(
-      questions.map(async (question) => {
-        const options = await db
+    // Get all options in one query instead of one query per question
+    const questionIds = questions.map((question) => question.id);
+    const allOptions: QuizQuestionOption[] = questionIds.length
+      ? await db
           .select()
           .from(quizQuestionOptions)
-          .where(eq(quizQuestionOptions.questionId, question.id))
-          .orderBy(quizQuestionOptions.optionOrder);
+          .where(inArray(quizQuestionOptions.questionId, questionIds))
+          .orderBy(
+            quizQuestionOptions.questionId,
+            quizQuestionOptions.optionOrder,
+          )
+      : [];
 
-        return {
-          ...question,
-          options,
-        };
-      })
-    );
+    const optionsByQuestion = new Map<string, QuizQuestionOption[]>();
+    for (const option of allOptions) {
+      const existing = optionsByQuestion.get(option.questionId);
+      if (existing) {
+        existing.push(option);
+      } else {
+        optionsByQuestion.set(option.questionId, [option]);
+      }
+    }
+
+    const questionsWithOptions = questions.map((question) => ({
+      ...question,
+      options: optionsByQuestion.get(question.id) ?? [],
+    }));
 
     return {
       success: true,
@@ -441,20 +453,27 @@ export async function getQuizzesAction({
       .limit(limit)
       .offset(offset);
 
-    // Get question count for each quiz
-    const quizzesWithCount = await Promise.all(
-      quizzesList.map(async (quiz) => {
-        const [{ count: questionsCount }] = await db
-          .select({ count: count() })
+    // Get question counts in one grouped query instead of one query per quiz
+    const quizIds = quizzesList.map((quiz) => quiz.id);
+    const questionCounts = quizIds.length
+      ? await db
+          .select({
+            quizId: quizQuestions.quizId,
+            questionsCount: count(),
+          })
           .from(quizQuestions)
-          .where(eq(quizQuestions.quizId, quiz.id));
+          .where(inArray(quizQuestions.quizId, quizIds))
+          .groupBy(quizQuestions.quizId)
+      : [];
 
-        return {
-          ...quiz,
-          questionsCount: Number(questionsCount),
-        };
-      })
+    const questionCountByQuiz = new Map(
+      questionCounts.map((row) => [row.quizId, Number(row.questionsCount)]),
     );
+
+    const quizzesWithCount = quizzesList.map((quiz) => ({
+      ...quiz,
+      questionsCount: questionCountByQuiz.get(quiz.id) ?? 0,
+    }));
 
     return {
       success: true,
@@ -496,12 +515,6 @@ export async function getQuizAction(quizId: string) {
       };
     }
 
-    // Increment view count
-    await db
-      .update(quizzes)
-      .set({ viewCount: sql`${quizzes.viewCount} + 1` })
-      .where(eq(quizzes.id, quizId));
-
     // Get questions
     const questions = await db
       .select()
@@ -509,27 +522,43 @@ export async function getQuizAction(quizId: string) {
       .where(eq(quizQuestions.quizId, quizId))
       .orderBy(quizQuestions.questionOrder);
 
-    // Get options for each question
-    const questionsWithOptions = await Promise.all(
-      questions.map(async (question) => {
-        const options = await db
+    // Get all options in one query instead of one query per question
+    const questionIds = questions.map((question) => question.id);
+    const allOptions: QuizQuestionOption[] = questionIds.length
+      ? await db
           .select()
           .from(quizQuestionOptions)
-          .where(eq(quizQuestionOptions.questionId, question.id))
-          .orderBy(quizQuestionOptions.optionOrder);
+          .where(inArray(quizQuestionOptions.questionId, questionIds))
+          .orderBy(
+            quizQuestionOptions.questionId,
+            quizQuestionOptions.optionOrder,
+          )
+      : [];
 
-        return {
-          id: question.id,
-          question: question.questionText,
-          options: options.map((opt) => ({
-            id: opt.id,
-            text: opt.optionText,
-            isCorrect: opt.isCorrect,
-          })),
-          correctAnswer: options.findIndex((opt) => opt.isCorrect),
-        };
-      })
-    );
+    const optionsByQuestion = new Map<string, QuizQuestionOption[]>();
+    for (const option of allOptions) {
+      const existing = optionsByQuestion.get(option.questionId);
+      if (existing) {
+        existing.push(option);
+      } else {
+        optionsByQuestion.set(option.questionId, [option]);
+      }
+    }
+
+    const questionsWithOptions = questions.map((question) => {
+      const options = optionsByQuestion.get(question.id) ?? [];
+
+      return {
+        id: question.id,
+        question: question.questionText,
+        options: options.map((opt) => ({
+          id: opt.id,
+          text: opt.optionText,
+          isCorrect: opt.isCorrect,
+        })),
+        correctAnswer: options.findIndex((opt) => opt.isCorrect),
+      };
+    });
 
     return {
       success: true,
@@ -553,6 +582,21 @@ export async function getQuizAction(quizId: string) {
       success: false,
       message: "Failed to fetch quiz",
     };
+  }
+}
+
+/**
+ * Increment a quiz's view count. Kept out of the read path so the quiz page
+ * can be cached and the write can run in the background.
+ */
+export async function incrementQuizViewAction(quizId: string) {
+  try {
+    await db
+      .update(quizzes)
+      .set({ viewCount: sql`${quizzes.viewCount} + 1` })
+      .where(eq(quizzes.id, quizId));
+  } catch (error) {
+    console.error("Error incrementing quiz view count:", error);
   }
 }
 
@@ -816,20 +860,27 @@ export async function getFilteredQuizzesAction({
       .limit(limit)
       .offset(offset);
 
-    // Get question count for each quiz
-    const quizzesWithCount = await Promise.all(
-      quizzesList.map(async (quiz) => {
-        const [{ count: questionsCount }] = await db
-          .select({ count: count() })
+    // Get question counts in one grouped query instead of one query per quiz
+    const quizIds = quizzesList.map((quiz) => quiz.id);
+    const questionCounts = quizIds.length
+      ? await db
+          .select({
+            quizId: quizQuestions.quizId,
+            questionsCount: count(),
+          })
           .from(quizQuestions)
-          .where(eq(quizQuestions.quizId, quiz.id));
+          .where(inArray(quizQuestions.quizId, quizIds))
+          .groupBy(quizQuestions.quizId)
+      : [];
 
-        return {
-          ...quiz,
-          questionsCount: Number(questionsCount),
-        };
-      })
+    const questionCountByQuiz = new Map(
+      questionCounts.map((row) => [row.quizId, Number(row.questionsCount)]),
     );
+
+    const quizzesWithCount = quizzesList.map((quiz) => ({
+      ...quiz,
+      questionsCount: questionCountByQuiz.get(quiz.id) ?? 0,
+    }));
 
     return {
       success: true,

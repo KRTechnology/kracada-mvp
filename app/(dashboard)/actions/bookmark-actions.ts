@@ -109,7 +109,6 @@ async function getCurrentUser(): Promise<string> {
 // Toggle bookmark (add if not exists, remove if exists)
 export async function toggleBookmarkAction(data: any): Promise<BookmarkResult> {
   try {
-    console.log(data);
     const userId = await getCurrentUser();
 
     // Check if bookmark already exists
@@ -294,14 +293,6 @@ export async function getBookmarkedJobsAction(): Promise<{
         and(eq(bookmarks.userId, userId), eq(bookmarks.contentType, "job"))
       )
       .orderBy(desc(bookmarks.createdAt));
-
-    const newa = await db
-      .select()
-      .from(bookmarks)
-      .where(and(eq(bookmarks.userId, userId)))
-      .orderBy(desc(bookmarks.createdAt));
-
-    console.log(newa);
 
     const formattedJobs: BookmarkedJobItem[] = bookmarkedJobs.map((item) => ({
       id: item.jobId,

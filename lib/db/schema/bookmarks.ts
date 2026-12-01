@@ -5,6 +5,7 @@ import {
   varchar,
   timestamp,
   unique,
+  index,
 } from "drizzle-orm/pg-core";
 import { users, jobs } from "./index";
 
@@ -42,6 +43,14 @@ export const bookmarks = pgTable(
     // Ensure unique bookmark per user per content item
     userContentUnique: unique().on(
       table.userId,
+      table.contentType,
+      table.contentId
+    ),
+    userCreatedIdx: index("bookmarks_user_created_idx").on(
+      table.userId,
+      table.createdAt
+    ),
+    contentIdx: index("bookmarks_content_idx").on(
       table.contentType,
       table.contentId
     ),

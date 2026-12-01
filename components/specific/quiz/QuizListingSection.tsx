@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { QuizCard } from "./QuizCard";
 import { Pagination } from "@/components/common/Pagination";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -43,9 +43,18 @@ export const QuizListingSection = ({
   const [pagination, setPagination] =
     useState<PaginationData>(initialPagination);
   const [isLoading, setIsLoading] = useState(false);
+  const isFirstRender = useRef(true);
 
   // Fetch quizzes when search params change
   useEffect(() => {
+    // The server already rendered this exact page for the current URL, so the
+    // initial mount would only repeat the same queries. Refetch on subsequent
+    // search-param changes (filters/pagination).
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+
     const fetchQuizzes = async () => {
       setIsLoading(true);
 

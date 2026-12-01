@@ -1,20 +1,14 @@
 import { LifestyleListingSection } from "@/components/specific/lifestyle/LifestyleListingSection";
 import { getLifestylePostsAction } from "@/app/actions/lifestyle-actions";
 
-// Force dynamic rendering
-export const dynamic = "force-dynamic";
+// Revalidate periodically instead of querying on every request. Pagination
+// and filtering happen client-side, so the server only needs the first page.
+export const revalidate = 300;
 
-export default async function LifestylePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string }>;
-}) {
-  const params = await searchParams;
-  const page = params.page ? parseInt(params.page) : 1;
-
+export default async function LifestylePage() {
   // Fetch posts from database
   const postsResult = await getLifestylePostsAction({
-    page,
+    page: 1,
     limit: 12,
     status: "published",
   });

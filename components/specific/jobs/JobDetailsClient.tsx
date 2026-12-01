@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, MapPin, MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { JobDetailsData } from "@/app/actions/home-actions";
+import {
+  JobDetailsData,
+  trackJobViewAction,
+} from "@/app/actions/home-actions";
 import { JobApplicationDialog } from "@/components/specific/jobs/JobApplicationDialog";
 import { AuthRequiredAlert } from "@/components/common/AuthRequiredAlert";
 import {
@@ -22,15 +25,18 @@ import { toast } from "sonner";
 
 interface JobDetailsClientProps {
   job: JobDetailsData;
-  canViewApplications: boolean;
 }
 
-export function JobDetailsClient({
-  job,
-  canViewApplications,
-}: JobDetailsClientProps) {
+export function JobDetailsClient({ job }: JobDetailsClientProps) {
   const router = useRouter();
   const { data: session, status } = useSession();
+
+  // Resolve this on the client so the page itself can stay static.
+  const userEmail = session?.user?.email?.toLowerCase();
+  const canViewApplications =
+    (session?.user as any)?.isAdmin === true ||
+    (!!session?.user?.id && session.user.id === job.employerId) ||
+    userEmail?.endsWith("@kimberly-ryan.net") === true;
   const [isSaved, setIsSaved] = useState(false);
   const [isApplicationDialogOpen, setIsApplicationDialogOpen] = useState(false);
   const [isAuthAlertOpen, setIsAuthAlertOpen] = useState(false);
@@ -40,6 +46,18 @@ export function JobDetailsClient({
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [isLoadingBookmarkStatus, setIsLoadingBookmarkStatus] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const hasTrackedView = useRef(false);
+
+  // Track the view once per browser visit. Doing this from the client keeps
+  // the server-rendered job page cacheable.
+  useEffect(() => {
+    if (hasTrackedView.current) return;
+    hasTrackedView.current = true;
+
+    trackJobViewAction(job.id).catch((error) => {
+      console.error("Failed to track job view:", error);
+    });
+  }, [job.id]);
 
   // Check application status when user is authenticated
   useEffect(() => {

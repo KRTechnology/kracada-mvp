@@ -4,12 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import { authService } from "@/lib/auth/auth-service";
 import { adminAuthService } from "@/lib/auth/admin-auth-service";
 
-import {
-  createUserSession,
-  updateSessionLastActive,
-  validateSession,
-  invalidateSession,
-} from "@/lib/auth/session-utils";
+import { createUserSession } from "@/lib/auth/session-utils";
 import { headers } from "next/headers";
 
 // Extend session with additional properties
@@ -109,14 +104,10 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
         token.adminRole = (user as any).adminRole;
       }
 
-      // Update session last active on each request (skip for admins)
-      if (token.sub && token.jti && !token.isAdmin) {
-        try {
-          await updateSessionLastActive(token.jti as string);
-        } catch (error) {
-          console.error("Failed to update session last active:", error);
-        }
-      }
+      // NOTE: Do not write to the database from this callback. The JWT callback
+      // runs on every `auth()` call and on every `/api/auth/session` request,
+      // so a DB write here adds a query to almost every page view. Session
+      // activity is recorded on login (`signIn` below) instead.
 
       return token;
     },

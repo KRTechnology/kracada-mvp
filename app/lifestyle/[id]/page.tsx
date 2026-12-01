@@ -1,6 +1,11 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getLifestylePostAction } from "@/app/actions/lifestyle-actions";
+import { cache } from "react";
+import { after } from "next/server";
+import {
+  getLifestylePostAction,
+  incrementLifestylePostViewAction,
+} from "@/app/actions/lifestyle-actions";
 import { LifestyleArticlePageClient } from "@/components/specific/lifestyle/LifestyleArticlePageClient";
 
 interface LifestyleArticlePageProps {
@@ -9,14 +14,17 @@ interface LifestyleArticlePageProps {
   }>;
 }
 
-// Force dynamic rendering
-export const dynamic = "force-dynamic";
+// Cache the rendered article and revalidate it periodically instead of
+// hitting the database on every request.
+export const revalidate = 300;
+
+const getLifestylePost = cache(getLifestylePostAction);
 
 export async function generateMetadata({
   params,
 }: LifestyleArticlePageProps): Promise<Metadata> {
   const { id } = await params;
-  const result = await getLifestylePostAction(id);
+  const result = await getLifestylePost(id);
 
   if (!result.success || !result.data) {
     return {
@@ -38,7 +46,7 @@ export default async function LifestyleArticlePage({
   const { id } = await params;
 
   // Fetch post from database
-  const result = await getLifestylePostAction(id);
+  const result = await getLifestylePost(id);
 
   if (!result.success || !result.data) {
     notFound();
@@ -51,6 +59,8 @@ export default async function LifestyleArticlePage({
     // TODO: Add author check to allow authors to view their own drafts
     notFound();
   }
+
+  after(() => incrementLifestylePostViewAction(post.id));
 
   return <LifestyleArticlePageClient post={post} />;
 }

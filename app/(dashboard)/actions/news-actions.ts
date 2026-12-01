@@ -348,7 +348,6 @@ export async function getNewsPostsAction(params?: {
         title: newsPosts.title,
         slug: newsPosts.slug,
         description: newsPosts.description,
-        content: newsPosts.content,
         featuredImage: newsPosts.featuredImage,
         featuredImageKey: newsPosts.featuredImageKey,
         categories: newsPosts.categories,
@@ -412,7 +411,15 @@ export const getNewsApi = async (pageToken?: string) => {
   const apiKey = process.env.NEWSDATA_API_KEY;
 
   if (!apiKey) {
-    throw new Error("Missing NEWSData API key.");
+    // Don't throw: this runs during static generation / revalidation, and a
+    // missing key should degrade to an empty list instead of failing the build.
+    console.error("Missing NEWSData API key.");
+    return {
+      status: "error" as const,
+      message: "Missing NEWSData API key.",
+      articles: [],
+      raw: { nextPage: null, totalResults: 0 },
+    };
   }
 
   const url = new URL("https://newsdata.io/api/1/latest");
@@ -424,7 +431,10 @@ export const getNewsApi = async (pageToken?: string) => {
   }
 
   try {
-    const response = await fetch(url.toString());
+    // Cache the upstream response so repeat page views don't hit the API.
+    const response = await fetch(url.toString(), {
+      next: { revalidate: 600 },
+    });
 
     if (!response.ok) {
       throw new Error(
@@ -449,11 +459,10 @@ export const getNewsApi = async (pageToken?: string) => {
       status: "error",
       message,
       articles: [],
+      raw: { nextPage: null, totalResults: 0 },
     };
   }
 };
-import fetch from "node-fetch";
-
 export interface YoutubeVideoResponse {
   items: any[];
   pageInfo: {
@@ -580,7 +589,7 @@ export async function getChannelVideos(pageToken?: string) {
     const res = await fetch(
       `https://www.googleapis.com/youtube/v3/search?${params.toString()}`,
       {
-        // next: { revalidate: 3600 },
+        next: { revalidate: 600 },
       },
     );
 
@@ -751,12 +760,6 @@ export async function getNewsPostAction(identifier: string) {
       };
     }
 
-    // Increment view count
-    await db
-      .update(newsPosts)
-      .set({ viewCount: sql`${newsPosts.viewCount} + 1` })
-      .where(eq(newsPosts.id, post.id));
-
     return {
       success: true,
       data: {
@@ -770,6 +773,23 @@ export async function getNewsPostAction(identifier: string) {
       success: false,
       message: "Failed to fetch news post",
     };
+  }
+}
+
+/**
+ * Increment a news post's view count.
+ *
+ * Kept separate from getNewsPostAction so reads stay cacheable and the write
+ * can run after the response (see `after()` in the article page).
+ */
+export async function incrementNewsPostViewAction(postId: string) {
+  try {
+    await db
+      .update(newsPosts)
+      .set({ viewCount: sql`${newsPosts.viewCount} + 1` })
+      .where(eq(newsPosts.id, postId));
+  } catch (error) {
+    console.error("Error incrementing news post view count:", error);
   }
 }
 

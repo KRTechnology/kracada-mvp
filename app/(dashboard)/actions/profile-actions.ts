@@ -557,6 +557,8 @@ export async function getUserProfileWithExperiencesAction() {
     }
 
     const userData = userResult[0];
+    // Never send the password hash to the client.
+    const { passwordHash: _passwordHash, ...userDataWithoutPassword } = userData;
 
     // Parse JSON fields
     const skills = userData.skills ? JSON.parse(userData.skills) : [];
@@ -583,7 +585,7 @@ export async function getUserProfileWithExperiencesAction() {
     return {
       success: true,
       data: {
-        ...userData,
+        ...userDataWithoutPassword,
         firstName: firstName || "",
         lastName: lastName || "",
         skills,
@@ -617,6 +619,8 @@ export async function getUserProfileAction() {
     }
 
     const userData = user[0];
+    // Never send the password hash to the client.
+    const { passwordHash: _passwordHash, ...userDataWithoutPassword } = userData;
 
     // Parse JSON fields
     const skills = userData.skills ? JSON.parse(userData.skills) : [];
@@ -637,7 +641,7 @@ export async function getUserProfileAction() {
     return {
       success: true,
       data: {
-        ...userData,
+        ...userDataWithoutPassword,
         firstName: firstName || "",
         lastName: lastName || "",
         skills,

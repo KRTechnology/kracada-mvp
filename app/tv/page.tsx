@@ -3,14 +3,10 @@ import { TvHeroSection } from "@/components/specific/tv/TvHeroSection";
 import { TvListingSection } from "@/components/specific/tv/TvListingSection";
 import { getChannelVideos } from "@/app/(dashboard)/actions/news-actions";
 
-// Force dynamic rendering
-export const dynamic = "force-dynamic";
+// Revalidate periodically instead of querying on every request.
+export const revalidate = 300;
 
-export default async function TvPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string }>;
-}) {
+export default async function TvPage() {
   const youtubeVideos = await getChannelVideos();
 
   return (

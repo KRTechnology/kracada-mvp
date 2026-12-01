@@ -1,6 +1,11 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getNewsPostAction } from "@/app/(dashboard)/actions/news-actions";
+import { cache } from "react";
+import { after } from "next/server";
+import {
+  getNewsPostAction,
+  incrementNewsPostViewAction,
+} from "@/app/(dashboard)/actions/news-actions";
 import { NewsArticlePageClient } from "@/components/specific/news/NewsArticlePageClient";
 
 interface NewsArticlePageProps {
@@ -9,14 +14,17 @@ interface NewsArticlePageProps {
   }>;
 }
 
-// Force dynamic rendering
-export const dynamic = "force-dynamic";
+// Cache the rendered article and revalidate it periodically instead of
+// hitting the database on every request.
+export const revalidate = 300;
+
+const getNewsPost = cache(getNewsPostAction);
 
 export async function generateMetadata({
   params,
 }: NewsArticlePageProps): Promise<Metadata> {
   const { id } = await params;
-  const result = await getNewsPostAction(id);
+  const result = await getNewsPost(id);
 
   if (!result.success || !result.data) {
     return {
@@ -38,7 +46,7 @@ export default async function NewsArticlePage({
   const { id } = await params;
 
   // Fetch post from database
-  const result = await getNewsPostAction(id);
+  const result = await getNewsPost(id);
 
   if (!result.success || !result.data) {
     notFound();
@@ -50,6 +58,8 @@ export default async function NewsArticlePage({
   if (post.status !== "published") {
     notFound();
   }
+
+  after(() => incrementNewsPostViewAction(post.id));
 
   return <NewsArticlePageClient post={post} />;
 }

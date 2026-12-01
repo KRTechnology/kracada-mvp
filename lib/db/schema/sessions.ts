@@ -6,6 +6,7 @@ import {
   text,
   boolean,
   uniqueIndex,
+  index,
 } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
@@ -42,6 +43,11 @@ export const userSessions = pgTable(
       table.userId,
       table.userAgent
     ),
+    userActiveIdx: index("user_sessions_user_active_idx").on(
+      table.userId,
+      table.isActive
+    ),
+    expiresAtIdx: index("user_sessions_expires_at_idx").on(table.expiresAt),
   })
 );
 

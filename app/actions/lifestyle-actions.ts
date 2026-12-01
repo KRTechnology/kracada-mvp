@@ -338,7 +338,6 @@ export async function getLifestylePostsAction(params?: {
         title: lifestylePosts.title,
         slug: lifestylePosts.slug,
         description: lifestylePosts.description,
-        content: lifestylePosts.content,
         featuredImage: lifestylePosts.featuredImage,
         featuredImageKey: lifestylePosts.featuredImageKey,
         categories: lifestylePosts.categories,
@@ -448,12 +447,6 @@ export async function getLifestylePostAction(identifier: string) {
       };
     }
 
-    // Increment view count
-    await db
-      .update(lifestylePosts)
-      .set({ viewCount: sql`${lifestylePosts.viewCount} + 1` })
-      .where(eq(lifestylePosts.id, post.id));
-
     return {
       success: true,
       data: {
@@ -467,6 +460,21 @@ export async function getLifestylePostAction(identifier: string) {
       success: false,
       message: "Failed to fetch post",
     };
+  }
+}
+
+/**
+ * Increment a lifestyle post's view count. Kept out of the read path so the
+ * page can be cached and the write can run in the background.
+ */
+export async function incrementLifestylePostViewAction(postId: string) {
+  try {
+    await db
+      .update(lifestylePosts)
+      .set({ viewCount: sql`${lifestylePosts.viewCount} + 1` })
+      .where(eq(lifestylePosts.id, postId));
+  } catch (error) {
+    console.error("Error incrementing lifestyle post view count:", error);
   }
 }
 

@@ -9,9 +9,8 @@ import {
   newsPosts,
   admins,
 } from "@/lib/db/schema";
-import { eq, desc, sql } from "drizzle-orm";
+import { and, eq, desc, sql } from "drizzle-orm";
 import { auth } from "@/auth";
-import { revalidatePath } from "next/cache";
 
 // Types for home page job data
 export interface HomePageJob {
@@ -424,49 +423,24 @@ export async function trackJobViewAction(jobId: string) {
     const session = await auth();
     const currentUserId = session?.user?.id;
 
-    // Get job details to check the owner
-    const [job] = await db
-      .select({
-        id: jobs.id,
-        employerId: jobs.employerId,
-        viewsCount: jobs.viewsCount,
+    // Increment in a single atomic statement. Owners viewing their own job are
+    // excluded without a separate read, and no path revalidation is needed
+    // because the dashboard pages are dynamic.
+    await db
+      .update(jobs)
+      .set({
+        viewsCount: sql`${jobs.viewsCount} + 1`,
+        updatedAt: new Date(),
       })
-      .from(jobs)
-      .where(eq(jobs.id, jobId))
-      .limit(1);
+      .where(
+        currentUserId
+          ? and(eq(jobs.id, jobId), sql`${jobs.employerId} <> ${currentUserId}`)
+          : eq(jobs.id, jobId),
+      );
 
-    if (!job) {
-      return { success: false, message: "Job not found" };
-    }
-
-    // Only increment view count if the viewer is not the job owner
-    // This includes both logged-out users and logged-in users who aren't the owner
-    if (!currentUserId || currentUserId !== job.employerId) {
-      await db
-        .update(jobs)
-        .set({
-          viewsCount: sql`${jobs.viewsCount} + 1`,
-          updatedAt: new Date(),
-        })
-        .where(eq(jobs.id, jobId));
-
-      // Revalidate dashboard pages to show updated view counts
-      revalidatePath("/dashboard/job-posts");
-      revalidatePath("/dashboard/job-posts/closed");
-      revalidatePath("/dashboard");
-
-      return {
-        success: true,
-        message: "View tracked successfully",
-        newViewCount: job.viewsCount + 1,
-      };
-    }
-
-    // Job owner viewing their own job - no view increment
     return {
       success: true,
-      message: "Job owner view - not counted",
-      newViewCount: job.viewsCount,
+      message: "View tracked successfully",
     };
   } catch (error) {
     console.error("Error tracking job view:", error);

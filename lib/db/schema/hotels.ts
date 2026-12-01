@@ -8,6 +8,7 @@ import {
   timestamp,
   varchar,
   decimal,
+  index,
 } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
@@ -76,7 +77,15 @@ export const hotels = pgTable("hotels", {
   // Timestamps
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  publishedCreatedIdx: index("hotels_published_created_idx").on(
+    table.isPublished,
+    table.createdAt,
+  ),
+  ownerIdx: index("hotels_owner_idx").on(table.ownerId),
+  categoryIdx: index("hotels_category_idx").on(table.category),
+  locationIdx: index("hotels_location_idx").on(table.location),
+}));
 
 // Types
 export type Hotel = typeof hotels.$inferSelect;

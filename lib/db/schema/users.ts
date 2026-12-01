@@ -8,7 +8,9 @@ import {
   varchar,
   text,
   integer,
+  index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 // Define account type enum
 export const accountTypeEnum = pgEnum("account_type", [
@@ -72,7 +74,10 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   termsAccepted: boolean("terms_accepted").default(false).notNull(),
-});
+}, (table) => ({
+  // Matches the `lower(email) = ...` lookup used during login.
+  emailLowerIdx: index("users_email_lower_idx").on(sql`lower(${table.email})`),
+}));
 
 // Password reset tokens table
 export const passwordResetTokens = pgTable("password_reset_tokens", {

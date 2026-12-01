@@ -7,6 +7,7 @@ import {
   pgEnum,
   boolean,
   integer,
+  index,
 } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
@@ -40,7 +41,13 @@ export const lifestylePosts = pgTable("lifestyle_posts", {
   publishedAt: timestamp("published_at"), // When it was first published
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  statusPublishedIdx: index("lifestyle_posts_status_published_idx").on(
+    table.status,
+    table.publishedAt,
+  ),
+  authorIdx: index("lifestyle_posts_author_idx").on(table.authorId),
+}));
 
 // Lifestyle post likes table (for tracking who liked what)
 export const lifestylePostLikes = pgTable("lifestyle_post_likes", {
@@ -54,7 +61,10 @@ export const lifestylePostLikes = pgTable("lifestyle_post_likes", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  postIdx: index("lifestyle_post_likes_post_idx").on(table.postId),
+  userIdx: index("lifestyle_post_likes_user_idx").on(table.userId),
+}));
 
 // Lifestyle post comments table
 export const lifestyleComments = pgTable("lifestyle_comments", {
@@ -72,7 +82,12 @@ export const lifestyleComments = pgTable("lifestyle_comments", {
   commentText: text("comment_text").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  postCreatedIdx: index("lifestyle_comments_post_created_idx").on(
+    table.postId,
+    table.createdAt,
+  ),
+}));
 
 // Types
 export type LifestylePost = typeof lifestylePosts.$inferSelect;

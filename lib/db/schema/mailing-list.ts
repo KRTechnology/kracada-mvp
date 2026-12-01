@@ -5,6 +5,7 @@ import {
   timestamp,
   boolean,
   pgEnum,
+  index,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -44,7 +45,10 @@ export const mailingListSubscribers = pgTable("mailing_list_subscribers", {
   tags: varchar("tags", { length: 500 }), // JSON string array of tags
   metadata: varchar("metadata", { length: 1000 }), // JSON string for additional data
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  statusIdx: index("mailing_list_status_idx").on(table.status),
+  sourceIdx: index("mailing_list_source_idx").on(table.source),
+}));
 
 // Email Campaigns Table (optional for future use)
 export const emailCampaigns = pgTable("email_campaigns", {

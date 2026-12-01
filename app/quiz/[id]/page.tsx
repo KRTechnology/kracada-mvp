@@ -2,11 +2,13 @@ import { QuizDetailClient } from "@/components/specific/quiz/QuizDetailClient";
 import {
   getQuizAction,
   getRelatedQuizzesAction,
+  incrementQuizViewAction,
 } from "@/app/(dashboard)/actions/quiz-actions";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { format } from "date-fns";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 interface QuizDetailPageProps {
   params: Promise<{ id: string }>;
@@ -21,6 +23,11 @@ export default async function QuizDetailPage({ params }: QuizDetailPageProps) {
   if (!result.success || !result.data) {
     notFound();
   }
+
+  const quizIdForView = result.data.id;
+
+  // Track the view after the response has been sent.
+  after(() => incrementQuizViewAction(quizIdForView));
 
   // Fetch related quizzes
   const relatedResult = await getRelatedQuizzesAction({

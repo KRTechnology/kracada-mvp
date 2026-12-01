@@ -1,6 +1,8 @@
 import { JobsClient } from "@/components/specific/jobs/JobsClient";
 import { getAllActiveJobsAction } from "@/app/actions/home-actions";
 
+export const revalidate = 300;
+
 export default async function JobsPage() {
   // Fetch all active jobs from the database
   const jobsResult = await getAllActiveJobsAction();

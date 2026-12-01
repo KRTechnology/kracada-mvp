@@ -7,6 +7,7 @@ import {
   pgEnum,
   integer,
   boolean,
+  index,
 } from "drizzle-orm/pg-core";
 import { admins } from "./admins";
 import { users } from "./users";
@@ -47,7 +48,13 @@ export const quizzes = pgTable("quizzes", {
   publishedAt: timestamp("published_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  statusPublishedIdx: index("quizzes_status_published_idx").on(
+    table.status,
+    table.publishedAt,
+  ),
+  categoryIdx: index("quizzes_category_idx").on(table.category),
+}));
 
 // Quiz questions table
 export const quizQuestions = pgTable("quiz_questions", {
@@ -61,7 +68,12 @@ export const quizQuestions = pgTable("quiz_questions", {
   questionOrder: integer("question_order").notNull(), // Order of questions in the quiz
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  quizOrderIdx: index("quiz_questions_quiz_order_idx").on(
+    table.quizId,
+    table.questionOrder,
+  ),
+}));
 
 // Quiz question options table
 export const quizQuestionOptions = pgTable("quiz_question_options", {
@@ -75,7 +87,12 @@ export const quizQuestionOptions = pgTable("quiz_question_options", {
   optionOrder: integer("option_order").notNull(), // Order of options (0-3)
   isCorrect: boolean("is_correct").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  questionOrderIdx: index("quiz_question_options_question_order_idx").on(
+    table.questionId,
+    table.optionOrder,
+  ),
+}));
 
 // Quiz attempts table (for tracking user quiz attempts)
 export const quizAttempts = pgTable("quiz_attempts", {
@@ -91,7 +108,10 @@ export const quizAttempts = pgTable("quiz_attempts", {
   score: integer("score").notNull(),
   totalQuestions: integer("total_questions").notNull(),
   completedAt: timestamp("completed_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  quizIdx: index("quiz_attempts_quiz_idx").on(table.quizId),
+  userIdx: index("quiz_attempts_user_idx").on(table.userId),
+}));
 
 // Quiz comments table
 export const quizComments = pgTable("quiz_comments", {
@@ -109,7 +129,12 @@ export const quizComments = pgTable("quiz_comments", {
   commentText: text("comment_text").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  quizCreatedIdx: index("quiz_comments_quiz_created_idx").on(
+    table.quizId,
+    table.createdAt,
+  ),
+}));
 
 // Types
 export type Quiz = typeof quizzes.$inferSelect;

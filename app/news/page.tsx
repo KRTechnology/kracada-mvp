@@ -4,8 +4,8 @@ import { NewsListingSection } from "@/components/specific/news/NewsListingSectio
 
 import { getNewsApi } from "@/app/(dashboard)/actions/news-actions";
 
-// Force dynamic rendering
-export const dynamic = "force-dynamic";
+// Revalidate periodically instead of querying on every request.
+export const revalidate = 300;
 
 export default async function NewsPage() {
   const apiPosts = await getNewsApi();

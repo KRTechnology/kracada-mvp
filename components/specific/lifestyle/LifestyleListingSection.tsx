@@ -204,8 +204,7 @@ export const LifestyleListingSection = ({
       filtered = filtered.filter(
         (post) =>
           post.title.toLowerCase().includes(query) ||
-          post.description?.toLowerCase().includes(query) ||
-          post.content.toLowerCase().includes(query),
+          post.description?.toLowerCase().includes(query),
       );
     }
 
@@ -248,7 +247,6 @@ export const LifestyleListingSection = ({
     });
     return ["All Categories", ...Array.from(allCategories).sort()];
   }, [posts]);
-  console.log(categories);
 
   const paginatedPosts = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -274,7 +272,7 @@ export const LifestyleListingSection = ({
       },
     ),
     title: post.title,
-    description: post.description || post.content.substring(0, 150) + "...",
+    description: post.description || "",
     image: post.featuredImage || "/images/news-sample-image.jpg",
     categories: post.categories || [],
     isVideo: false,

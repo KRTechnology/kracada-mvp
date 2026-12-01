@@ -6,7 +6,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   return (
     <NextAuthSessionProvider
       refetchInterval={0} // Disable automatic refetching
-      refetchOnWindowFocus={true} // Refetch when window gains focus
+      refetchOnWindowFocus={false} // Avoid a session request (and DB work) on every tab focus
     >
       {children}
     </NextAuthSessionProvider>

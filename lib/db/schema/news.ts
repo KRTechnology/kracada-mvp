@@ -6,6 +6,7 @@ import {
   timestamp,
   pgEnum,
   integer,
+  index,
 } from "drizzle-orm/pg-core";
 import { admins } from "./admins";
 import { users } from "./users";
@@ -39,7 +40,13 @@ export const newsPosts = pgTable("news_posts", {
   publishedAt: timestamp("published_at"), // When it was first published
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  statusPublishedIdx: index("news_posts_status_published_idx").on(
+    table.status,
+    table.publishedAt,
+  ),
+  authorIdx: index("news_posts_author_idx").on(table.authorId),
+}));
 
 // News post likes table (for tracking who liked what)
 export const newsPostLikes = pgTable("news_post_likes", {
@@ -53,7 +60,10 @@ export const newsPostLikes = pgTable("news_post_likes", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  postIdx: index("news_post_likes_post_idx").on(table.postId),
+  userIdx: index("news_post_likes_user_idx").on(table.userId),
+}));
 
 // News post comments table
 export const newsComments = pgTable("news_comments", {
@@ -71,7 +81,12 @@ export const newsComments = pgTable("news_comments", {
   commentText: text("comment_text").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  postCreatedIdx: index("news_comments_post_created_idx").on(
+    table.postId,
+    table.createdAt,
+  ),
+}));
 
 // Types
 export type NewsPost = typeof newsPosts.$inferSelect;
