@@ -11,7 +11,7 @@ import {
   BookmarkContentType,
 } from "@/lib/db/schema";
 import { auth } from "@/auth";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 // Types
@@ -258,6 +258,44 @@ export async function checkBookmarkStatusAction(
     return {
       success: false,
       isBookmarked: false,
+    };
+  }
+}
+
+// Check bookmark status for many content items in a single query.
+// Cards on a listing page use this once instead of one query per card.
+export async function getBookmarkedIdsAction(
+  contentType: BookmarkContentType,
+  contentIds: string[]
+): Promise<{ success: boolean; ids: string[] }> {
+  try {
+    const uniqueIds = Array.from(new Set(contentIds.filter(Boolean)));
+    if (uniqueIds.length === 0) {
+      return { success: true, ids: [] };
+    }
+
+    const userId = await getCurrentUser();
+
+    const rows = await db
+      .select({ contentId: bookmarks.contentId })
+      .from(bookmarks)
+      .where(
+        and(
+          eq(bookmarks.userId, userId),
+          eq(bookmarks.contentType, contentType),
+          inArray(bookmarks.contentId, uniqueIds)
+        )
+      );
+
+    return {
+      success: true,
+      ids: rows.map((row) => row.contentId),
+    };
+  } catch {
+    // Unauthenticated visitors land here; they simply get no bookmarks.
+    return {
+      success: false,
+      ids: [],
     };
   }
 }

@@ -15,18 +15,19 @@ import {
 } from "./(dashboard)/actions/news-actions";
 
 // Revalidate the landing page periodically instead of querying on every hit.
-export const revalidate = 300;
+export const revalidate = 600;
 
 export default async function Home() {
-  const jobsResult = await getLatestJobsAction();
+  // Independent fetches — run them concurrently to shorten compute time.
+  const [jobsResult, postsResult, newNews, youtubeVideos] = await Promise.all([
+    getLatestJobsAction(),
+    getLatestLifestylePostsAction(),
+    getNewsApi(),
+    getChannelVideos(),
+  ]);
+
   const latestJobs = jobsResult.success ? jobsResult.data || [] : [];
-
-  const postsResult = await getLatestLifestylePostsAction();
   const latestPosts = postsResult.success ? postsResult.data || [] : [];
-
-  const newNews = await getNewsApi();
-
-  const youtubeVideos = await getChannelVideos();
 
   return (
     <div style={{ scrollBehavior: "smooth" }}>

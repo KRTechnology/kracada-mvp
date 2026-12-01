@@ -16,7 +16,7 @@ interface LifestyleArticlePageProps {
 
 // Cache the rendered article and revalidate it periodically instead of
 // hitting the database on every request.
-export const revalidate = 300;
+export const revalidate = 600;
 
 const getLifestylePost = cache(getLifestylePostAction);
 

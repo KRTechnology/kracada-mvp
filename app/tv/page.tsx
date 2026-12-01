@@ -4,7 +4,7 @@ import { TvListingSection } from "@/components/specific/tv/TvListingSection";
 import { getChannelVideos } from "@/app/(dashboard)/actions/news-actions";
 
 // Revalidate periodically instead of querying on every request.
-export const revalidate = 300;
+export const revalidate = 600;
 
 export default async function TvPage() {
   const youtubeVideos = await getChannelVideos();

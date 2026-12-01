@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { getUserProfileWithExperiencesAction } from "@/app/(dashboard)/actions/profile-actions";
+import { getDashboardLayoutProfileAction } from "@/app/(dashboard)/actions/profile-actions";
 import { DashboardLayoutClient } from "@/components/specific/dashboard/DashboardLayoutClient";
 
 export const metadata: Metadata = {
@@ -24,8 +24,8 @@ export default async function DashboardPageLayout({
     redirect("/login");
   }
 
-  // Check if user has completed profile and get all profile data
-  const profileResult = await getUserProfileWithExperiencesAction();
+  // Check if user has completed profile and load the banner fields only.
+  const profileResult = await getDashboardLayoutProfileAction();
   if (!profileResult.success || !profileResult.data?.hasCompletedProfile) {
     redirect("/setup");
   }

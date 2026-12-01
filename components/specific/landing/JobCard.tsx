@@ -201,10 +201,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import {
-  toggleBookmarkAction,
-  checkBookmarkStatusAction,
-} from "@/app/(dashboard)/actions/bookmark-actions";
+import { toggleBookmarkAction } from "@/app/(dashboard)/actions/bookmark-actions";
 import { toast } from "sonner";
 
 // Flexible interface that can handle both HomePageJob and JobItem
@@ -223,6 +220,7 @@ interface JobCardProps {
   job: FlexibleJobItem;
   index: number;
   showBookmarkButton?: boolean;
+  initialBookmarked?: boolean;
 }
 
 // The card's whole color system is built from the brand orange already
@@ -271,10 +269,15 @@ function classifySkills(skills: string[]) {
   return { tags, requirements };
 }
 
-const JobCard = ({ job, index, showBookmarkButton = true }: JobCardProps) => {
+const JobCard = ({
+  job,
+  index,
+  showBookmarkButton = true,
+  initialBookmarked = false,
+}: JobCardProps) => {
   const router = useRouter();
   const { data: session, status } = useSession();
-  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(initialBookmarked);
   const [isBookmarkLoading, setIsBookmarkLoading] = useState(false);
 
   const locationMeta = job.locationType
@@ -288,24 +291,10 @@ const JobCard = ({ job, index, showBookmarkButton = true }: JobCardProps) => {
   const extraTagCount = tags.length - visibleTags.length;
   const visibleRequirements = requirements.slice(0, 2);
 
-  // Check bookmark status when component mounts
+  // Keep in sync when the parent's batched bookmark lookup resolves.
   useEffect(() => {
-    const checkBookmarkStatus = async () => {
-      if (status === "loading" || !session?.user?.id || !showBookmarkButton)
-        return;
-
-      try {
-        const result = await checkBookmarkStatusAction("job", String(job.id));
-        if (result.success) {
-          setIsBookmarked(result.isBookmarked);
-        }
-      } catch (error) {
-        console.error("Error checking bookmark status:", error);
-      }
-    };
-
-    checkBookmarkStatus();
-  }, [job.id, session, status, showBookmarkButton]);
+    setIsBookmarked(initialBookmarked);
+  }, [initialBookmarked]);
 
   const handleCardClick = () => {
     router.push(`/jobs/${job.id}`);

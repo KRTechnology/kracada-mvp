@@ -10,7 +10,7 @@ interface JobDetailsPageProps {
 
 // Cache the job page and revalidate periodically instead of querying on every
 // view. The current user's permissions are resolved client-side.
-export const revalidate = 300;
+export const revalidate = 600;
 
 export default async function JobDetailsPage({ params }: JobDetailsPageProps) {
   const { id } = await params;

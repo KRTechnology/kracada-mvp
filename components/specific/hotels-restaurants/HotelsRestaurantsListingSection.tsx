@@ -8,6 +8,7 @@ import { HotelCard } from "./HotelCard";
 import { RestaurantCard } from "./RestaurantCard";
 import { Pagination } from "@/components/common/Pagination";
 import { Hotel, Restaurant } from "@/lib/db/schema";
+import { useBookmarkedIds } from "@/lib/hooks/useBookmarkedIds";
 
 interface HotelsRestaurantsListingSectionProps {
   activeTab?: HotelsRestaurantsSubTabType;
@@ -57,6 +58,12 @@ export const HotelsRestaurantsListingSection = ({
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const currentItems = data.slice(startIndex, endIndex);
+
+  // One batched bookmark lookup for the visible cards instead of one per card.
+  const bookmarkedIds = useBookmarkedIds(
+    activeTab === "Restaurants" ? "restaurant" : "hotel",
+    currentItems.map((item) => item.id)
+  );
 
   return (
     <section ref={sectionRef} className="bg-white dark:bg-dark">
@@ -143,9 +150,17 @@ export const HotelsRestaurantsListingSection = ({
               className="h-full"
             >
               {activeTab === "Restaurants" ? (
-                <RestaurantCard restaurant={item as Restaurant} index={index} />
+                <RestaurantCard
+                  restaurant={item as Restaurant}
+                  index={index}
+                  initialBookmarked={bookmarkedIds.has(item.id)}
+                />
               ) : (
-                <HotelCard hotel={item as Hotel} index={index} />
+                <HotelCard
+                  hotel={item as Hotel}
+                  index={index}
+                  initialBookmarked={bookmarkedIds.has(item.id)}
+                />
               )}
             </motion.div>
           ))}

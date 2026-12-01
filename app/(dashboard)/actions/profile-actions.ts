@@ -537,6 +537,54 @@ export async function updateWebsitePortfolioAction(data: WebsitePortfolioData) {
   }
 }
 
+// Lightweight profile fetch for the dashboard shell.
+// The layout only needs the banner fields and the setup flag, so it avoids
+// loading the full profile + experiences on every dashboard navigation.
+export async function getDashboardLayoutProfileAction() {
+  try {
+    const userId = await getCurrentUser();
+
+    const user = await db
+      .select({
+        firstName: users.firstName,
+        lastName: users.lastName,
+        fullName: users.fullName,
+        accountType: users.accountType,
+        profilePicture: users.profilePicture,
+        hasCompletedProfile: users.hasCompletedProfile,
+      })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    if (!user.length) {
+      return { success: false, message: "User not found" };
+    }
+
+    const userData = user[0];
+    let firstName = userData.firstName;
+    let lastName = userData.lastName;
+
+    if (!firstName && !lastName && userData.fullName) {
+      const nameParts = userData.fullName.trim().split(" ");
+      firstName = nameParts[0] || "";
+      lastName = nameParts.slice(1).join(" ") || "";
+    }
+
+    return {
+      success: true,
+      data: {
+        ...userData,
+        firstName: firstName || "",
+        lastName: lastName || "",
+      },
+    };
+  } catch (error) {
+    console.error("Get dashboard layout profile error:", error);
+    return { success: false, message: "Failed to get dashboard profile" };
+  }
+}
+
 // Get user profile data with experiences
 export async function getUserProfileWithExperiencesAction() {
   try {

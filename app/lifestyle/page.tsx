@@ -3,7 +3,7 @@ import { getLifestylePostsAction } from "@/app/actions/lifestyle-actions";
 
 // Revalidate periodically instead of querying on every request. Pagination
 // and filtering happen client-side, so the server only needs the first page.
-export const revalidate = 300;
+export const revalidate = 600;
 
 export default async function LifestylePage() {
   // Fetch posts from database

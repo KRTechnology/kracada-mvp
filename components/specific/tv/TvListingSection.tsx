@@ -6,10 +6,8 @@ import { Play, ExternalLink, Bookmark } from "lucide-react";
 import { Button } from "@/components/common/button";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import {
-  toggleBookmarkAction,
-  checkBookmarkStatusAction,
-} from "@/app/(dashboard)/actions/bookmark-actions";
+import { toggleBookmarkAction } from "@/app/(dashboard)/actions/bookmark-actions";
+import { useBookmarkedIds } from "@/lib/hooks/useBookmarkedIds";
 import { toast } from "sonner";
 import { Pagination } from "../dashboard/Pagination";
 import { Search, ChevronDown } from "lucide-react";
@@ -26,33 +24,22 @@ interface Video {
 interface VideoCardProps {
   video: Video;
   index: number;
+  initialBookmarked?: boolean;
 }
 
-const VideoCard = ({ video, index }: VideoCardProps) => {
-  const { data: session, status } = useSession();
-  const [isBookmarked, setIsBookmarked] = useState(false);
-  const [isCheckingStatus, setIsCheckingStatus] = useState(true);
+const VideoCard = ({
+  video,
+  index,
+  initialBookmarked = false,
+}: VideoCardProps) => {
+  const { status } = useSession();
+  const [isBookmarked, setIsBookmarked] = useState(initialBookmarked);
   const [isTogglingBookmark, setIsTogglingBookmark] = useState(false);
 
-  // Check bookmark status on mount
+  // Keep in sync when the parent's batched bookmark lookup resolves.
   useEffect(() => {
-    const checkStatus = async () => {
-      if (status === "authenticated" && session?.user?.id) {
-        try {
-          const result = await checkBookmarkStatusAction("video", video.id);
-          setIsBookmarked(result.isBookmarked);
-        } catch (error) {
-          console.error("Error checking bookmark status:", error);
-        } finally {
-          setIsCheckingStatus(false);
-        }
-      } else {
-        setIsCheckingStatus(false);
-      }
-    };
-
-    checkStatus();
-  }, [status, session?.user?.id, video.id]);
+    setIsBookmarked(initialBookmarked);
+  }, [initialBookmarked]);
 
   const handleVideoClick = () => {
     window.open(video.videoUrl, "_blank");
@@ -214,6 +201,12 @@ export const TvListingSection = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [sortBy, setSortBy] = useState("Most Recent");
+
+  // One batched bookmark lookup for the whole grid instead of one per card.
+  const bookmarkedIds = useBookmarkedIds(
+    "video",
+    videos.map((video) => video.id)
+  );
 
   const sortOptions = ["Most Recent", "Oldest", "A-Z", "Z-A"];
 
@@ -428,7 +421,11 @@ export const TvListingSection = ({
                 transition={{ duration: 0.6, delay: index * 0.2 }}
                 className="h-full"
               >
-                <VideoCard video={video} index={index} />
+                <VideoCard
+                  video={video}
+                  index={index}
+                  initialBookmarked={bookmarkedIds.has(video.id)}
+                />
               </motion.div>
             ))}
           </div>

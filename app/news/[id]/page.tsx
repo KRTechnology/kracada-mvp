@@ -16,7 +16,7 @@ interface NewsArticlePageProps {
 
 // Cache the rendered article and revalidate it periodically instead of
 // hitting the database on every request.
-export const revalidate = 300;
+export const revalidate = 600;
 
 // `cache()` dedupes the lookup between generateMetadata and the page render,
 // so one request only reads the post once.

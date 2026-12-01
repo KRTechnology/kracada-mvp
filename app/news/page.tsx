@@ -5,7 +5,7 @@ import { NewsListingSection } from "@/components/specific/news/NewsListingSectio
 import { getNewsApi } from "@/app/(dashboard)/actions/news-actions";
 
 // Revalidate periodically instead of querying on every request.
-export const revalidate = 300;
+export const revalidate = 600;
 
 export default async function NewsPage() {
   const apiPosts = await getNewsApi();

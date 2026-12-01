@@ -29,19 +29,19 @@ export default async function QuizPage({
   const search = params.search || undefined;
   const sortBy = (params.sortBy as any) || "recent";
 
-  // Fetch available categories
-  const categoriesResult = await getQuizCategoriesAction();
+  // Categories and quizzes are independent — fetch them concurrently.
+  const [categoriesResult, result] = await Promise.all([
+    getQuizCategoriesAction(),
+    getFilteredQuizzesAction({
+      page,
+      limit: 6,
+      category,
+      difficulty,
+      search,
+      sortBy,
+    }),
+  ]);
   const categories = categoriesResult.success ? categoriesResult.data : [];
-
-  // Fetch quizzes from database with filters
-  const result = await getFilteredQuizzesAction({
-    page,
-    limit: 6,
-    category,
-    difficulty,
-    search,
-    sortBy,
-  });
 
   if (!result.success || !result.data) {
     return (

@@ -7,38 +7,29 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Hotel } from "@/lib/db/schema";
-import {
-  toggleBookmarkAction,
-  checkBookmarkStatusAction,
-} from "@/app/(dashboard)/actions/bookmark-actions";
+import { toggleBookmarkAction } from "@/app/(dashboard)/actions/bookmark-actions";
 import { toast } from "sonner";
 
 interface HotelCardProps {
   hotel: Hotel;
   index: number;
+  initialBookmarked?: boolean;
 }
 
-export const HotelCard = ({ hotel, index }: HotelCardProps) => {
+export const HotelCard = ({
+  hotel,
+  index,
+  initialBookmarked = false,
+}: HotelCardProps) => {
   const router = useRouter();
-  const { data: session, status } = useSession();
-  const [isBookmarked, setIsBookmarked] = useState(false);
-  const [isCheckingStatus, setIsCheckingStatus] = useState(true);
+  const { status } = useSession();
+  const [isBookmarked, setIsBookmarked] = useState(initialBookmarked);
   const [isTogglingBookmark, setIsTogglingBookmark] = useState(false);
 
-  // Check bookmark status on mount
+  // Keep in sync when the parent's batched bookmark lookup resolves.
   useEffect(() => {
-    const checkStatus = async () => {
-      if (status === "authenticated" && session?.user?.id) {
-        const result = await checkBookmarkStatusAction("hotel", hotel.id);
-        if (result.success) {
-          setIsBookmarked(result.isBookmarked);
-        }
-      }
-      setIsCheckingStatus(false);
-    };
-
-    checkStatus();
-  }, [hotel.id, session, status]);
+    setIsBookmarked(initialBookmarked);
+  }, [initialBookmarked]);
 
   const getAmenityIcon = (amenity: string) => {
     const lowerAmenity = amenity.toLowerCase();

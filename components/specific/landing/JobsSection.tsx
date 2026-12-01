@@ -5,12 +5,19 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import JobCard from "./JobCard";
 import { HomePageJob } from "@/app/actions/home-actions";
+import { useBookmarkedIds } from "@/lib/hooks/useBookmarkedIds";
 
 interface JobsSectionProps {
   latestJobs: HomePageJob[];
 }
 
 const JobsSection = ({ latestJobs }: JobsSectionProps) => {
+  // One batched bookmark lookup for all cards instead of one query per card.
+  const bookmarkedIds = useBookmarkedIds(
+    "job",
+    latestJobs.map((job) => job.id)
+  );
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -75,7 +82,12 @@ const JobsSection = ({ latestJobs }: JobsSectionProps) => {
               className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8"
             >
               {latestJobs.map((job, index) => (
-                <JobCard key={job.id} job={job} index={index} />
+                <JobCard
+                  key={job.id}
+                  job={job}
+                  index={index}
+                  initialBookmarked={bookmarkedIds.has(String(job.id))}
+                />
               ))}
             </motion.div>
           ) : (

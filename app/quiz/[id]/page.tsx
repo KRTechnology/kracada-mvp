@@ -8,7 +8,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { format } from "date-fns";
 
-export const revalidate = 300;
+export const revalidate = 600;
 
 interface QuizDetailPageProps {
   params: Promise<{ id: string }>;
